@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Baguio Road Access · Road Closure Explorer</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- App bar -->
+  <header class="appbar">
+    <a class="brand" href="#" data-view="map" aria-label="Baguio Road Access home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><path d="M9.5 10.5l2 2 3.5-4"/></svg>
+      </span>
+      <span class="brand-name">Baguio Road Access</span>
+    </a>
+    <nav class="appnav" aria-label="Pages">
+      <button type="button" class="nav-link active" data-view="map">Map</button>
+      <button type="button" class="nav-link" data-view="ranking">Critical roads</button>
+      <button type="button" class="nav-link" data-view="models">Model performance</button>
+      <button type="button" class="nav-link" data-view="about">About</button>
+    </nav>
+    <div class="model-toggle" role="radiogroup" aria-label="Prediction model">
+      <span class="model-label">Model</span>
+      <button type="button" class="seg active" data-model="hgb" role="radio" aria-checked="true">HistGradientBoosting</button>
+      <button type="button" class="seg" data-model="rf" role="radio" aria-checked="false">Random Forest</button>
+    </div>
+  </header>
+
+  <div class="stage">
+    <div id="map" aria-label="Map of Baguio City road segments"></div>
+
+    <!-- Floating side panel -->
+    <aside class="panel" id="panel-wrap" aria-label="Map panel">
+      <div class="panel-scroll" id="panel"></div>
+      <div class="panel-foot">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/></svg>
+        Hypothetical single-road closures, not forecasts. <a href="#" data-view="about">Learn more</a>
+      </div>
+    </aside>
+    <button type="button" class="panel-tab" id="panel-tab" aria-label="Collapse panel">
+      <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+    </button>
+
+    <!-- Map toolbar -->
+    <div class="toolbar" role="toolbar" aria-label="Map options">
+      <div class="pill-group" role="radiogroup" aria-label="Colour roads by">
+        <button type="button" class="pill-btn active" data-mode="sim">Simulated loss</button>
+        <button type="button" class="pill-btn" data-mode="pred">Predicted loss</button>
+        <button type="button" class="pill-btn" data-mode="err">Prediction error</button>
+      </div>
+      <div class="dropdown">
+        <button type="button" class="pill-solo" id="content-btn" aria-expanded="false" aria-haspopup="true">
+          <svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          <span class="label-text">Map content</span>
+          <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="menu" id="content-menu" hidden>
+          <label class="menu-item"><input type="checkbox" id="opt-labels" checked><span>Street &amp; place labels</span></label>
+          <label class="menu-item"><input type="checkbox" id="opt-brgy-labels" checked><span>Barangay names</span></label>
+          <label class="menu-item"><input type="checkbox" id="opt-barangays" checked><span>Barangay boundaries</span></label>
+          <label class="menu-item"><input type="checkbox" id="opt-hospitals" checked><span>Hospitals</span></label>
+          <label class="menu-item"><input type="checkbox" id="opt-landslide"><span>Landslide susceptibility</span></label>
+          <label class="menu-item"><input type="checkbox" id="opt-noteligible" checked><span>Roads not simulated</span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layers thumbnail -->
+    <button type="button" class="layer-btn" id="layer-btn" aria-label="Switch to satellite view">
+      <span class="layer-thumb satellite" id="layer-thumb"></span>
+      <span class="layer-label" id="layer-label">Satellite</span>
+    </button>
+
+    <!-- Bottom stats sheet (shown when a road is selected) -->
+    <section class="sheet" id="sheet" hidden aria-label="Closure impact">
+      <button type="button" class="sheet-handle" id="sheet-handle" aria-label="Collapse impact sheet">
+        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="sheet-stats" id="sheet-stats"></div>
+      <div class="sheet-chart">
+        <div class="chart-head">
+          <span>Accessibility loss by barangay when this road closes</span>
+          <span class="muted" id="chart-note"></span>
+        </div>
+        <div class="chart" id="chart"></div>
+      </div>
+    </section>
+
+    <div id="loading" class="loading"><div class="spinner"></div>Loading road network…</div>
+
+    <!-- Full pages -->
+    <section class="view" id="view-ranking" hidden>
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h1>Does the model find the most critical roads?</h1>
+            <p class="muted">Compares the top 1% of roads ranked by the simulation with the top 1% ranked by <strong class="model-name"></strong>.</p>
+          </div>
+          <div class="field">
+            <label for="rank-scope">Roads compared</label>
+            <select id="rank-scope">
+              <option value="test">Held-out test roads (matches the paper)</option>
+              <option value="all">All 6,831 simulated roads</option>
+            </select>
+          </div>
+        </div>
+        <div id="rank-summary" class="stat-row"></div>
+        <div class="two-col">
+          <div class="card">
+            <h3>Top roads by simulation</h3>
+            <p class="muted small">The true most critical roads. A check means the model also ranked it in its top 1%.</p>
+            <table class="tbl" id="rank-sim"></table>
+          </div>
+          <div class="card">
+            <h3>Top roads by <span class="model-name"></span></h3>
+            <p class="muted small">What the model thinks is most critical. A cross means it is not in the simulation's top 1%.</p>
+            <table class="tbl" id="rank-pred"></table>
+          </div>
+        </div>
+        <p class="muted small">Click any row to see that road on the map.</p>
+      </div>
+    </section>
+
+    <section class="view" id="view-models" hidden>
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h1>Model performance</h1>
+            <p class="muted">Cross-validation uses four barangay-grouped folds of the 5,365 training roads. The held-out test set has 1,466 roads in 25 barangays the models never saw, and is the final assessment.</p>
+          </div>
+        </div>
+        <div class="card">
+          <table class="tbl metrics" id="metrics-table"></table>
+          <p class="muted small">Bold marks the better model for each metric on each evaluation. Arrows show whether lower (↓) or higher (↑) is better. k = 1% of roads in each evaluation set.</p>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <h3>Predicted vs simulated loss: <span class="model-name"></span></h3>
+            <div class="field inline">
+              <label><input type="checkbox" id="scatter-test-only"> Test roads only</label>
+            </div>
+            <canvas id="scatter" width="560" height="460" aria-label="Scatter plot of predicted versus simulated accessibility loss"></canvas>
+            <p class="muted small">Log scale. Points on the diagonal are perfect predictions; above it the model over-predicts, below it under-predicts. Roads with zero loss sit on the axis edge. Click a point to open that road on the map.</p>
+          </div>
+          <div class="card notes">
+            <h3>How to read these results</h3>
+            <ul>
+              <li><strong>HistGradientBoosting is the default</strong> because it generalised better to unseen barangays: lower test MAE and RMSE, higher test R², and it found more of the most critical roads.</li>
+              <li><strong>Random Forest did better in cross-validation</strong> on every metric, so the two models are close. The test-set difference in MAE is modest.</li>
+              <li><strong>Both models rank roads well</strong> (Spearman ρ above 0.9), but R² drops on the test set. They order roads better than they predict exact values.</li>
+              <li><strong>Every prediction on the map comes from a model that never saw that road.</strong> Training roads use out-of-fold cross-validation predictions; test roads use the final model.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-about" hidden>
+      <div class="page narrow">
+        <h1>About this study</h1>
+        <div class="card prose">
+          <p>This prototype accompanies the CSE 15 Data Mining study on predicting simulated road-closure accessibility loss in Baguio City (Saint Louis University, 2026).</p>
+          <h3>What the numbers mean</h3>
+          <p>For each of 6,831 eligible road segments, the road was closed on its own and the shortest network distance from 5,844 community origins to the nearest hospital entrance was recomputed. Each origin's loss is its relative increase in distance, capped at 1.0; origins that lose all access also get 1.0. Losses are averaged within each of the 129 barangays, then across barangays with equal weight. The final score ranges from 0 (no effect) to 1.</p>
+          <p>Random Forest and HistGradientBoosting regressors were trained to predict that score from road characteristics, network structure and landslide exposure.</p>
+          <h3>Limitations</h3>
+          <ul>
+            <li>Results describe hypothetical closures. They are not forecasts of landslides, road failures, traffic, or emergency travel times.</li>
+            <li>Accessibility is measured by network distance only, one closure at a time.</li>
+            <li>Landslide susceptibility describes slope-failure likelihood in an area, not the probability that a road becomes impassable.</li>
+            <li>Road data come from OpenStreetMap and were not validated in the field.</li>
+          </ul>
+          <h3>Data sources</h3>
+          <p>OpenStreetMap road network; DENR–MGB rain-induced landslide susceptibility; PSA barangay boundaries; hospital entrance points compiled by the researchers. Basemaps: CARTO (map and labels) and Esri World Imagery (satellite).</p>
+          <h3>Researchers</h3>
+          <p>Bernal, M. L. A. C.; Dela Cruz, A. N. J.; Dela Cruz, A. K. G.; Ferrer, J. M. L.; Galapate, F. G. A.; Mabalot, R. C. T.; Yarisantos, N. T.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+{
+ "models": {
+  "hgb": {
+   "label": "HistGradientBoosting",
+   "metrics": {
+    "mae": {
+     "cv_mean": 0.00058698,
+     "cv_std": 0.00016023,
+     "test": 0.00060243
+    },
+    "rmse": {
+     "cv_mean": 0.00298565,
+     "cv_std": 0.00139194,
+     "test": 0.00252201
+    },
+    "r2": {
+     "cv_mean": 0.65351069,
+     "cv_std": 0.14671313,
+     "test": 0.42991595
+    },
+    "spearman_rho": {
+     "cv_mean": 0.93118995,
+     "cv_std": 0.01729966,
+     "test": 0.9149309
+    },
+    "recall_at_k": {
+     "cv_mean": 0.56657509,
+     "cv_std": 0.1457223,
+     "test": 0.6
+    },
+    "ndcg_at_k": {
+     "cv_mean": 0.85583298,
+     "cv_std": 0.12751965,
+     "test": 0.81128084
+    }
+   }
+  },
+  "rf": {
+   "label": "Random Forest",
+   "metrics": {
+    "mae": {
+     "cv_mean": 0.00057064,
+     "cv_std": 0.0001787,
+     "test": 0.00067555
+    },
+    "rmse": {
+     "cv_mean": 0.00282964,
+     "cv_std": 0.00137043,
+     "test": 0.00300391
+    },
+    "r2": {
+     "cv_mean": 0.70607027,
+     "cv_std": 0.11002505,
+     "test": 0.19124045
+    },
+    "spearman_rho": {
+     "cv_mean": 0.93411549,
+     "cv_std": 0.0130383,
+     "test": 0.93066042
+    },
+    "recall_at_k": {
+     "cv_mean": 0.73553114,
+     "cv_std": 0.132105,
+     "test": 0.4
+    },
+    "ndcg_at_k": {
+     "cv_mean": 0.94240013,
+     "cv_std": 0.03589449,
+     "test": 0.68026716
+    }
+   }
+  }
+ },
+ "counts": {
+  "segments_total": 7565,
+  "segments_simulated": 6831,
+  "segments_test": 1466,
+  "segments_cv": 5365,
+  "barangays": 129,
+  "hospital_entrances": 12
+ },
+ "top_share": 0.01
+}

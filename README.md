@@ -9,7 +9,7 @@ Web prototype for the CSE 15 Data Mining study *Predicting simulated road-closur
 
 HistGradientBoosting is the default model; the *Model* switch in the top bar changes everything to Random Forest.
 
-Main analysis repository: `baguio-road-accessibility-ml` (add link).
+Main analysis repository: `[baguio-road-accessibility-ml](https://github.com/gelikadlcrz/baguio-road-accessibility-ml.git)`.
 
 ## How it works
 

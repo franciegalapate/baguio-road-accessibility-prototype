@@ -9,7 +9,7 @@ Web prototype for the CSE 15 Data Mining study *Predicting simulated road-closur
 
 HistGradientBoosting is the default model; the *Model* switch in the top bar changes everything to Random Forest.
 
-Main analysis repository: `[baguio-road-accessibility-ml](https://github.com/gelikadlcrz/baguio-road-accessibility-ml.git)`.
+Main analysis repository: [baguio-road-accessibility-ml](https://github.com/gelikadlcrz/baguio-road-accessibility-ml.git).
 
 ## How it works
 
@@ -29,17 +29,6 @@ python -m http.server 8000
 ```
 
 Then open http://localhost:8000.
-
-## Publish with GitHub Pages
-
-1. Push this repository to GitHub.
-2. Go to **Settings → Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
-4. After a minute the site is live at `https://<username>.github.io/baguio-road-accessibility-prototype/`.
-
-## Street map style (optional CARTO key)
-
-By default the street map uses Esri's World Street Map, which needs no key; its street names are drawn into the map, so they sit underneath the coloured roads. For a cleaner look with street names drawn on top of the roads, request a free CARTO key at https://carto.com/basemaps/apikey/ and paste it into `js/config.js`; the app then switches to CARTO's Voyager style. Because the site is public, restrict the key to your GitHub Pages address in CARTO's key settings.
 
 ## Updating the data
 

@@ -1,209 +1,801 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Baguio Road Access · Road Closure Explorer</title>
-  <link rel="icon" type="image/svg+xml" href="assets/logo-mark.svg">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-  <!-- App bar -->
-  <header class="appbar">
-    <a class="brand" href="#" data-view="overview" aria-label="Baguio Road Access home">
-      <img class="brand-mark" src="assets/logo-mark.svg" alt="" width="38" height="38">
-      <span class="brand-name">Baguio Road Access</span>
-    </a>
-    <nav class="appnav" aria-label="Pages">
-      <button type="button" class="nav-link active" data-view="overview">Home</button><button type="button" class="nav-link" data-view="map">Explore Map</button>
-      <button type="button" class="nav-link" data-view="community">My Community</button>
-      <button type="button" class="nav-link" data-view="about">About &amp; Help</button>
-    </nav>
-  </header>
-
-  <div class="stage">
-    <div id="map" aria-label="Map of Baguio City road segments"></div>
-
-    <!-- Floating side panel -->
-    <aside class="panel" id="panel-wrap" aria-label="Map panel">
-      <div class="panel-scroll">
-        <div id="panel"></div>
-        <details class="map-advanced" id="map-advanced"><summary>Advanced analysis options</summary><div class="model-control">
-  <span class="model-label">Prediction model</span>
-  <div class="model-toggle" role="group" aria-label="Prediction model">
-    <button type="button" class="seg active" data-model="hgb" aria-pressed="true">HistGradientBoosting</button>
-    <button type="button" class="seg" data-model="rf" aria-pressed="false">Random Forest</button>
-  </div>
-</div><div class="pill-group analysis-modes" role="group" aria-label="Map analysis mode"><button type="button" class="pill-btn active" data-mode="sim">Simulated</button><button type="button" class="pill-btn" data-mode="pred">Predicted</button><button type="button" class="pill-btn" data-mode="err">Difference</button></div><p class="muted small">Compare computer estimates with the simulated impact. These are not live road conditions.</p></details>
-      </div>
-      <div class="panel-foot">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/></svg>
-        What-if scenarios, not live road conditions. <a href="#" data-view="about">Learn more</a>
-      </div>
-    </aside>
-    <button type="button" class="panel-tab" id="panel-tab" aria-label="Collapse panel">
-      <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
-    </button>
-
-    <!-- Map toolbar -->
-    <div class="toolbar" role="toolbar" aria-label="Map options">
-      <div class="map-mode-label" id="map-mode-label">Road closure impact</div>
-      <div class="dropdown">
-        <button type="button" class="pill-solo" id="content-btn" aria-expanded="false" aria-haspopup="true">
-          <svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-          <span class="label-text">Map content</span>
-          <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Baguio Road Accessibility · Road Closure Explorer</title>
+    <link rel="icon" type="image/svg+xml" href="assets/logo-mark.svg" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <!-- App bar -->
+    <header class="appbar">
+      <a
+        class="brand"
+        href="#"
+        data-view="overview"
+        aria-label="Baguio Road Access home"
+      >
+        <img
+          class="brand-mark"
+          src="assets/logo-mark.svg"
+          alt=""
+          width="38"
+          height="38"
+        />
+        <span class="brand-name">Baguio Road Accessibility</span>
+      </a>
+      <nav class="appnav" aria-label="Pages">
+        <button type="button" class="nav-link active" data-view="overview">
+          Home</button
+        ><button type="button" class="nav-link" data-view="map">
+          Explore Map
         </button>
-        <div class="menu" id="content-menu" hidden>
-          <label class="menu-item"><input type="checkbox" id="opt-labels" checked><span>Street &amp; place labels</span></label>
-          <label class="menu-item"><input type="checkbox" id="opt-brgy-labels" checked><span>Barangay names</span></label>
-          <label class="menu-item"><input type="checkbox" id="opt-barangays" checked><span>Barangay boundaries</span></label>
-          <label class="menu-item"><input type="checkbox" id="opt-hospitals" checked><span>Hospital entrances</span></label>
-          <label class="menu-item"><input type="checkbox" id="opt-landslide"><span>Landslide susceptibility</span></label>
-          <label class="menu-item"><input type="checkbox" id="opt-noteligible" checked><span>Roads not simulated</span></label>
+        <button type="button" class="nav-link" data-view="community">
+          My Community
+        </button>
+        <button type="button" class="nav-link" data-view="about">
+          About &amp; Help
+        </button>
+      </nav>
+    </header>
+
+    <div class="stage">
+      <div id="map" aria-label="Map of Baguio City road segments"></div>
+
+      <!-- Floating side panel -->
+      <aside class="panel" id="panel-wrap" aria-label="Map panel">
+        <div class="panel-scroll">
+          <div id="panel"></div>
+          <details class="map-advanced" id="map-advanced">
+            <summary>Advanced analysis options</summary>
+            <div class="model-control">
+              <span class="model-label">Prediction model</span>
+              <div
+                class="model-toggle"
+                role="group"
+                aria-label="Prediction model"
+              >
+                <button
+                  type="button"
+                  class="seg active"
+                  data-model="hgb"
+                  aria-pressed="true"
+                >
+                  HistGradientBoosting
+                </button>
+                <button
+                  type="button"
+                  class="seg"
+                  data-model="rf"
+                  aria-pressed="false"
+                >
+                  Random Forest
+                </button>
+              </div>
+            </div>
+            <div
+              class="pill-group analysis-modes"
+              role="group"
+              aria-label="Map analysis mode"
+            >
+              <button type="button" class="pill-btn active" data-mode="sim">
+                Simulated</button
+              ><button type="button" class="pill-btn" data-mode="pred">
+                Predicted</button
+              ><button type="button" class="pill-btn" data-mode="err">
+                Difference
+              </button>
+            </div>
+            <p class="muted small">
+              Compare computer estimates with the simulated impact. These are
+              not live road conditions.
+            </p>
+          </details>
+        </div>
+        <div class="panel-foot">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v5M12 8v.5" />
+          </svg>
+          What-if scenarios, not live road conditions.
+          <a href="#" data-view="about">Learn more</a>
+        </div>
+      </aside>
+      <button
+        type="button"
+        class="panel-tab"
+        id="panel-tab"
+        aria-label="Collapse panel"
+      >
+        <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg>
+      </button>
+
+      <!-- Map toolbar -->
+      <div class="toolbar" role="toolbar" aria-label="Map options">
+        <div class="map-mode-label" id="map-mode-label">
+          Road closure impact
+        </div>
+        <div class="dropdown">
+          <button
+            type="button"
+            class="pill-solo"
+            id="content-btn"
+            aria-expanded="false"
+            aria-haspopup="true"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+            <span class="label-text">Map content</span>
+            <svg class="chev" viewBox="0 0 24 24">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+          <div class="menu" id="content-menu" hidden>
+            <label class="menu-item"
+              ><input type="checkbox" id="opt-labels" checked /><span
+                >Street &amp; place labels</span
+              ></label
+            >
+            <label class="menu-item"
+              ><input type="checkbox" id="opt-brgy-labels" checked /><span
+                >Barangay names</span
+              ></label
+            >
+            <label class="menu-item"
+              ><input type="checkbox" id="opt-barangays" checked /><span
+                >Barangay boundaries</span
+              ></label
+            >
+            <label class="menu-item"
+              ><input type="checkbox" id="opt-hospitals" checked /><span
+                >Hospital entrances</span
+              ></label
+            >
+            <label class="menu-item"
+              ><input type="checkbox" id="opt-landslide" /><span
+                >Landslide susceptibility</span
+              ></label
+            >
+            <label class="menu-item"
+              ><input type="checkbox" id="opt-noteligible" checked /><span
+                >Roads not simulated</span
+              ></label
+            >
+          </div>
         </div>
       </div>
+
+      <!-- Layers thumbnail -->
+      <button
+        type="button"
+        class="layer-btn"
+        id="layer-btn"
+        aria-label="Switch to map view"
+      >
+        <span class="layer-thumb map" id="layer-thumb"></span>
+        <span class="layer-label" id="layer-label">Map</span>
+      </button>
+
+      <!-- Bottom stats sheet (shown when a road is selected) -->
+      <section class="sheet" id="sheet" hidden aria-label="Closure impact">
+        <button
+          type="button"
+          class="sheet-handle"
+          id="sheet-handle"
+          aria-label="Collapse impact sheet"
+        >
+          <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        <div class="sheet-stats" id="sheet-stats"></div>
+        <div class="sheet-chart">
+          <div class="chart-head">
+            <span>Accessibility loss by barangay when this road closes</span>
+            <span class="muted" id="chart-note"></span>
+          </div>
+          <div class="chart" id="chart"></div>
+        </div>
+      </section>
+
+      <div id="loading" class="loading">
+        <div class="spinner"></div>
+        Loading road network…
+      </div>
+
+      <section class="view" id="view-overview" hidden>
+        <main class="page overview-page">
+          <div class="intro-card home-intro photo-header home-photo">
+            <div class="header-copy">
+              <div class="panel-kicker">
+                Baguio City · Community hospital access
+              </div>
+              <h1>How connected is your community to healthcare?</h1>
+              <p>
+                Discover the roads your barangay depends on and what could
+                happen to hospital access if one of those roads closes.
+              </p>
+              <div class="home-search">
+                <label for="barangay-picker">Find your barangay</label>
+                <div class="community-select-row">
+                  <select id="barangay-picker">
+                    <option value="">Select a barangay</option></select
+                  ><button class="primary-action" id="home-community" disabled>
+                    Explore my community →
+                  </button>
+                </div>
+              </div>
+              <button class="text-action" data-view="map">
+                Explore the entire city map →
+              </button>
+            </div>
+          </div>
+          <div id="overview-stats" class="overview-stats"></div>
+          <section>
+            <h2 class="section-title">What can you explore?</h2>
+            <div class="guide-grid">
+              <article class="card guide-step">
+                <h3>Roads your community relies on</h3>
+                <p>
+                  Find road segments whose closure could have the greatest
+                  effect on your barangay.
+                </p>
+                <button class="text-action" data-view="community">
+                  Find my community →
+                </button>
+              </article>
+              <article class="card guide-step">
+                <h3>Hospital access and road closures</h3>
+                <p>
+                  Select a road to see affected barangays and changes in access
+                  to hospital entrances.
+                </p>
+                <button class="text-action" data-view="map">
+                  Explore the map →
+                </button>
+              </article>
+              <article class="card guide-step">
+                <h3>Landslide susceptibility</h3>
+                <p>
+                  Explore mapped susceptibility alongside road impacts.
+                  Susceptibility does not predict road failure.
+                </p>
+                <button class="text-action" id="home-hazard">
+                  View susceptibility map →
+                </button>
+              </article>
+            </div>
+          </section>
+          <article class="card guide-card">
+            <h2>What the study tells us</h2>
+            <p>
+              Some road connections matter more to hospital access than others.
+              The effect of a closure depends on the road network and
+              alternative connections. Computer estimates can help identify
+              important segments, but may miss some of the highest-impact roads.
+            </p>
+            <button class="text-action" data-view="about">
+              Learn how to use these findings →
+            </button>
+          </article>
+          <p class="muted small">
+            For preparedness and awareness, not live road status, emergency
+            directions or forecasts. Saint Louis University · Data Mining ·
+            2026.
+          </p>
+        </main>
+      </section>
+      <section class="view" id="view-community" hidden>
+        <main class="page community-page">
+          <div class="intro-card photo-header community-photo">
+            <div class="header-copy">
+              <div class="panel-kicker">Explore locally</div>
+              <h1>My Community</h1>
+              <p>
+                Choose a barangay to see which individual road closures could
+                reduce its access to hospitals.
+              </p>
+              <label for="community-picker">Barangay</label>
+              <div class="community-select-row">
+                <select id="community-picker">
+                  <option value="">Select a barangay</option></select
+                ><button class="secondary-action" id="community-map" disabled>
+                  Locate barangay on map →
+                </button>
+              </div>
+            </div>
+          </div>
+          <div id="community-content" aria-live="polite">
+            <article class="card">
+              <h2>Find your barangay to get started</h2>
+              <p class="muted">
+                Explore the road connections that support access to healthcare
+                in your community.
+              </p>
+            </article>
+          </div>
+          <div class="two-col">
+            <article class="card">
+              <h2>Important connections across Baguio</h2>
+              <p class="muted small">
+                Five individual road segments with the greatest modeled citywide
+                impact. Select one to see its location.
+              </p>
+              <div id="overview-roads"></div>
+            </article>
+            <article class="card">
+              <h2>Communities with the largest modeled impacts</h2>
+              <p class="muted small">
+                Ranked by the largest loss from any one evaluated closure, not
+                by road safety or disaster risk.
+              </p>
+              <div id="overview-barangays"></div>
+            </article>
+          </div>
+          <p class="muted small">
+            Each scenario closes one road segment independently. The results
+            cannot predict actual closures or be added to represent a
+            simultaneous disruption.
+          </p>
+        </main>
+      </section>
+      <!-- Full pages -->
+      <section class="view" id="view-ranking" hidden>
+        <div class="page">
+          <div class="page-head">
+            <div>
+              <button class="text-action" data-view="models">
+                ← Research findings
+              </button>
+              <h1>Technical road ranking comparison</h1>
+              <p class="muted">
+                Compares the top 1% of roads ranked by the simulation with the
+                top 1% ranked by <strong class="model-name"></strong>.
+              </p>
+            </div>
+            <div class="ranking-controls">
+              <div class="model-control">
+                <span class="model-label">Prediction model</span>
+                <div
+                  class="model-toggle"
+                  role="group"
+                  aria-label="Prediction model"
+                >
+                  <button
+                    type="button"
+                    class="seg active"
+                    data-model="hgb"
+                    aria-pressed="true"
+                  >
+                    HistGradientBoosting
+                  </button>
+                  <button
+                    type="button"
+                    class="seg"
+                    data-model="rf"
+                    aria-pressed="false"
+                  >
+                    Random Forest
+                  </button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="rank-scope">Roads compared</label>
+                <select id="rank-scope">
+                  <option value="test">
+                    Unseen test roads (research evaluation)
+                  </option>
+                  <option value="all">All 6,831 simulated roads</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div id="rank-summary" class="stat-row"></div>
+          <div class="two-col">
+            <div class="card">
+              <h3>Top roads by simulation</h3>
+              <p class="muted small">
+                The highest-impact roads in the simulation. A check means the
+                model also ranked it in its top 1%.
+              </p>
+              <table class="tbl" id="rank-sim"></table>
+            </div>
+            <div class="card">
+              <h3>Top roads by <span class="model-name"></span></h3>
+              <p class="muted small">
+                Roads with the highest predicted loss. A cross means it is not
+                in the simulation's top 1%.
+              </p>
+              <table class="tbl" id="rank-pred"></table>
+            </div>
+          </div>
+          <p class="muted small">Click any row to see that road on the map.</p>
+        </div>
+      </section>
+
+      <section class="view" id="view-models" hidden>
+        <div class="page">
+          <div class="page-head">
+            <div>
+              <div class="panel-kicker">How reliable are the estimates?</div>
+              <button class="text-action" data-view="about">
+                ← About &amp; Help
+              </button>
+              <h1>Research findings</h1>
+              <p class="muted">
+                The models were tested on 1,466 roads in 25 barangays excluded
+                from training. The table compares their accuracy and ability to
+                rank important roads.
+              </p>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Model comparison</h2>
+            <details class="metric-help">
+              <summary>What do these measurements mean?</summary>
+              <dl class="guide-defs">
+                <dt>MAE / RMSE</dt>
+                <dd>
+                  Average prediction error; RMSE gives larger errors more
+                  weight. Lower is better.
+                </dd>
+                <dt>R²</dt>
+                <dd>
+                  How much variation in simulated loss the model explains.
+                  Higher is better.
+                </dd>
+                <dt>Spearman correlation</dt>
+                <dd>
+                  How closely the road rankings match. 1 means perfect
+                  agreement.
+                </dd>
+                <dt>Recall@k</dt>
+                <dd>Share of the most critical roads correctly identified.</dd>
+                <dt>NDCG@k</dt>
+                <dd>
+                  How well the most important roads are prioritized near the top
+                  of the list.
+                </dd>
+              </dl>
+            </details>
+            <div class="table-scroll">
+              <table class="tbl metrics" id="metrics-table"></table>
+            </div>
+            <p class="muted small">
+              Bold marks the better model for each metric on each evaluation.
+              Arrows show whether lower (↓) or higher (↑) is better. k = 1% of
+              roads in each evaluation set.
+            </p>
+          </div>
+          <div class="two-col">
+            <div class="card">
+              <h3>
+                Predicted vs simulated loss: <span class="model-name"></span>
+              </h3>
+              <div class="model-control">
+                <span class="model-label">Model shown in chart</span>
+                <div
+                  class="model-toggle"
+                  role="group"
+                  aria-label="Model shown in chart"
+                >
+                  <button
+                    type="button"
+                    class="seg active"
+                    data-model="hgb"
+                    aria-pressed="true"
+                  >
+                    HistGradientBoosting
+                  </button>
+                  <button
+                    type="button"
+                    class="seg"
+                    data-model="rf"
+                    aria-pressed="false"
+                  >
+                    Random Forest
+                  </button>
+                </div>
+              </div>
+              <div class="field inline">
+                <label
+                  ><input type="checkbox" id="scatter-test-only" checked />
+                  Unseen test roads only</label
+                >
+              </div>
+              <canvas
+                id="scatter"
+                width="560"
+                height="460"
+                aria-label="Scatter plot of predicted versus simulated accessibility loss"
+              ></canvas>
+              <p class="muted small">
+                Log scale. Points on the diagonal are perfect predictions; above
+                it the model over-predicts, below it under-predicts. Roads with
+                zero loss sit on the axis edge. Click a point to open that road
+                on the map.
+              </p>
+            </div>
+            <div class="card notes">
+              <h3>How to read these results</h3>
+              <ul>
+                <li>
+                  <strong>HistGradientBoosting is the default</strong> because
+                  it generalised better to unseen barangays: lower test MAE and
+                  RMSE, higher test R², and it found more of the most critical
+                  roads.
+                </li>
+                <li>
+                  <strong>Random Forest did better in cross-validation</strong>
+                  on every metric, so the two models are close. The test-set
+                  difference in MAE is modest.
+                </li>
+                <li>
+                  <strong>Both models rank roads well</strong> (Spearman ρ above
+                  0.9), but R² drops on the test set. They order roads better
+                  than they predict exact values.
+                </li>
+                <li>
+                  <strong
+                    >Every prediction on the map comes from a model that never
+                    saw that road.</strong
+                  >
+                  Training roads use out-of-fold cross-validation predictions;
+                  test roads use the final model.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="page results-extra">
+          <div class="two-col">
+            <article class="card">
+              <h2>Accessibility loss across roads</h2>
+              <p class="muted small">
+                How much hospital access changes in individual road-closure
+                scenarios. Scores range from 0 to 1.
+              </p>
+              <div id="loss-distribution"></div>
+            </article>
+            <article class="card">
+              <h2>Key findings</h2>
+              <p class="muted small">
+                Results on roads not used to train the models
+              </p>
+              <div id="overview-findings"></div>
+            </article>
+          </div>
+          <article class="card">
+            <h2>Finding the roads that matter most</h2>
+            <div id="ranking-result"></div>
+            <button class="text-action" data-view="ranking">
+              Explore critical road rankings →
+            </button>
+          </article>
+          <details class="card guide-card">
+            <summary>Additional research results awaiting data</summary>
+            <p>
+              The current export does not include the simple baseline (Dummy
+              Regressor), tests of feature contributions (feature-group
+              ablation), or measured computation times. These comparisons cannot
+              yet be reported here.
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <section class="view" id="view-about" hidden>
+        <main class="page guide-page">
+          <div class="intro-card guide-intro photo-header guide-photo">
+            <div class="header-copy">
+              <div class="panel-kicker">Your guide to Baguio Road Access</div>
+              <h1>Understand the roads your community depends on</h1>
+              <p>
+                Explore how a road closure could change access to hospitals in
+                your barangay. Use the findings to start conversations about
+                road connectivity and preparedness, not to choose an emergency
+                route.
+              </p>
+              <button class="primary-action" data-view="community">
+                Find your barangay →
+              </button>
+            </div>
+          </div>
+          <section aria-labelledby="guide-start">
+            <h2 id="guide-start" class="section-title">
+              How to use the explorer
+            </h2>
+            <div class="guide-grid">
+              <article class="card guide-step">
+                <span class="step-number">01</span>
+                <h3>Find your community</h3>
+                <p>
+                  Choose your barangay in My Community. Select it to see which
+                  individual road closures could reduce access to hospitals.
+                </p>
+                <button class="text-action" data-view="community">
+                  Find my community →
+                </button>
+              </article>
+              <article class="card guide-step">
+                <span class="step-number">02</span>
+                <h3>Explore a road closure</h3>
+                <p>
+                  Select a road segment to see its estimated impact, affected
+                  barangays and whether some community locations become
+                  disconnected in the simulation.
+                </p>
+                <button class="text-action" data-guide="roads">
+                  Explore roads →
+                </button>
+              </article>
+              <article class="card guide-step">
+                <span class="step-number">03</span>
+                <h3>Understand the findings</h3>
+                <p>
+                  Explore the important road connections and understand what
+                  these modeled impacts mean for preparedness.
+                </p>
+                <button class="text-action" data-view="community">
+                  Explore community impacts →
+                </button>
+              </article>
+            </div>
+          </section>
+          <div class="two-col">
+            <article class="card guide-card">
+              <h2>What the map tells you</h2>
+              <dl class="guide-defs">
+                <dt>Simulated loss</dt>
+                <dd>
+                  Impact calculated by closing one road segment in a computer
+                  model of the road network.
+                </dd>
+                <dt>Predicted loss</dt>
+                <dd>
+                  An estimate of the same impact from a machine learning model.
+                </dd>
+                <dt>Prediction error</dt>
+                <dd>The difference between the estimate and the simulation.</dd>
+                <dt>Landslide susceptibility</dt>
+                <dd>
+                  Areas more or less susceptible to landslides. This does not
+                  tell you whether a road will close.
+                </dd>
+                <dt>Hospital markers</dt>
+                <dd>
+                  Each red cross represents an entrance, not necessarily a
+                  different hospital.
+                </dd>
+              </dl>
+            </article>
+            <article class="card guide-card">
+              <h2>How to read the loss score</h2>
+              <p>
+                Scores range from 0 to 1. Higher values indicate a greater
+                modeled impact on access to hospitals.
+              </p>
+              <div
+                class="score-scale"
+                aria-label="Loss score from zero to one"
+              ></div>
+              <div class="scale-labels">
+                <span>0 · No modeled loss</span><span>1 · Maximum score</span>
+              </div>
+              <p>
+                A score is not a percentage of residents affected or a
+                probability of a road closure.
+              </p>
+              <details>
+                <summary>How is the score calculated?</summary>
+                <p>
+                  For each of 6,831 eligible road segments, the study
+                  recalculated the shortest network distance from 5,844
+                  community origins to the nearest hospital entrance after
+                  closing that segment. Relative distance increases are capped
+                  at 1; disconnected origins receive 1. Scores are averaged
+                  within each barangay, then equally across 129 barangays.
+                </p>
+              </details>
+            </article>
+          </div>
+          <div class="two-col">
+            <article class="card guide-card">
+              <h2>Using the findings responsibly</h2>
+              <p>
+                <strong>Useful for:</strong> identifying roads worth further
+                investigation, discussing alternative access and supporting
+                community preparedness conversations.
+              </p>
+              <p>
+                <strong>Not for:</strong> real-time navigation, predicting
+                landslides or road failures, or estimating emergency travel
+                times.
+              </p>
+              <p>
+                During an actual disruption, follow current official advisories
+                and emergency responders. This tool is not a live road-status
+                service.
+              </p>
+            </article>
+            <article class="card guide-card">
+              <h2>Frequently asked questions</h2>
+              <details>
+                <summary>Why does one hospital have several markers?</summary>
+                <p>
+                  The study uses individual hospital entrances as access points
+                  on the road network.
+                </p>
+              </details>
+              <details>
+                <summary>Why are some roads not scored?</summary>
+                <p>
+                  Only eligible segments were included in the single-road
+                  closure analysis. Unscored roads should not be interpreted as
+                  safe or unimportant.
+                </p>
+              </details>
+              <details>
+                <summary>Can several roads close at once?</summary>
+                <p>
+                  Not in this study. Each scenario closes one segment
+                  independently; scores cannot be added to estimate a combined
+                  closure.
+                </p>
+              </details>
+              <details>
+                <summary>Does a low score mean my road is safe?</summary>
+                <p>
+                  No. It indicates a low modeled impact on hospital access under
+                  the specified closure, not road safety or landslide risk.
+                </p>
+              </details>
+            </article>
+          </div>
+          <article class="card guide-card">
+            <div class="panel-kicker">Research and transparency</div>
+            <h2>Behind the study</h2>
+            <p>
+              Saint Louis University · CSE 15 Data Mining · 2026. The study
+              evaluates whether Random Forest and HistGradientBoosting can
+              estimate simulated hospital access loss on unseen road segments,
+              which feature groups help predictions, and how rankings and
+              computation compare with direct simulation.
+            </p>
+            <button class="secondary-action" data-view="models">
+              View research findings →
+            </button>
+            <details>
+              <summary>Data sources and limitations</summary>
+              <p>
+                OpenStreetMap road network (not field-validated); DENR–MGB
+                rain-induced landslide susceptibility; PSA barangay boundaries;
+                hospital entrances compiled by the researchers. Accessibility
+                uses network distance, not travel time. Basemaps: Esri World
+                Street Map and World Imagery; optional CARTO Voyager.
+              </p>
+            </details>
+            <details>
+              <summary>Research team</summary>
+              <p>
+                Bernal, M. L. A. C.; Dela Cruz, A. N. J.; Dela Cruz, A. K. G.;
+                Ferrer, J. M. L.; Galapate, F. G. A.; Mabalot, R. C. T.;
+                Yarisantos, N. T.
+              </p>
+            </details>
+          </article>
+        </main>
+      </section>
     </div>
 
-    <!-- Layers thumbnail -->
-    <button type="button" class="layer-btn" id="layer-btn" aria-label="Switch to map view">
-      <span class="layer-thumb map" id="layer-thumb"></span>
-      <span class="layer-label" id="layer-label">Map</span>
-    </button>
-
-    <!-- Bottom stats sheet (shown when a road is selected) -->
-    <section class="sheet" id="sheet" hidden aria-label="Closure impact">
-      <button type="button" class="sheet-handle" id="sheet-handle" aria-label="Collapse impact sheet">
-        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-      </button>
-      <div class="sheet-stats" id="sheet-stats"></div>
-      <div class="sheet-chart">
-        <div class="chart-head">
-          <span>Accessibility loss by barangay when this road closes</span>
-          <span class="muted" id="chart-note"></span>
-        </div>
-        <div class="chart" id="chart"></div>
-      </div>
-    </section>
-
-    <div id="loading" class="loading"><div class="spinner"></div>Loading road network…</div>
-
-    <section class="view" id="view-overview" hidden><main class="page overview-page">
-      <div class="intro-card home-intro photo-header home-photo"><div class="header-copy"><div class="panel-kicker">Baguio City · Community hospital access</div><h1>How connected is your community to healthcare?</h1><p>Discover the roads your barangay depends on and what could happen to hospital access if one of those roads closes.</p><div class="home-search"><label for="barangay-picker">Find your barangay</label><div class="community-select-row"><select id="barangay-picker"><option value="">Select a barangay</option></select><button class="primary-action" id="home-community" disabled>Explore my community →</button></div></div><button class="text-action" data-view="map">Explore the entire city map →</button></div></div>
-      <div id="overview-stats" class="overview-stats"></div>
-      <section><h2 class="section-title">What can you explore?</h2><div class="guide-grid"><article class="card guide-step"><h3>Roads your community relies on</h3><p>Find road segments whose closure could have the greatest effect on your barangay.</p><button class="text-action" data-view="community">Find my community →</button></article><article class="card guide-step"><h3>Hospital access and road closures</h3><p>Select a road to see affected barangays and changes in access to hospital entrances.</p><button class="text-action" data-view="map">Explore the map →</button></article><article class="card guide-step"><h3>Landslide susceptibility</h3><p>Explore mapped susceptibility alongside road impacts. Susceptibility does not predict road failure.</p><button class="text-action" id="home-hazard">View susceptibility map →</button></article></div></section>
-      <article class="card guide-card"><h2>What the study tells us</h2><p>Some road connections matter more to hospital access than others. The effect of a closure depends on the road network and alternative connections. Computer estimates can help identify important segments, but may miss some of the highest-impact roads.</p><button class="text-action" data-view="about">Learn how to use these findings →</button></article>
-      <p class="muted small">For preparedness and awareness, not live road status, emergency directions or forecasts. Saint Louis University · Data Mining · 2026.</p></main></section>
-    <section class="view" id="view-community" hidden><main class="page community-page">
-      <div class="intro-card photo-header community-photo"><div class="header-copy"><div class="panel-kicker">Explore locally</div><h1>My Community</h1><p>Choose a barangay to see which individual road closures could reduce its access to hospitals.</p><label for="community-picker">Barangay</label><div class="community-select-row"><select id="community-picker"><option value="">Select a barangay</option></select><button class="secondary-action" id="community-map" disabled>Locate barangay on map →</button></div></div></div>
-      <div id="community-content" aria-live="polite"><article class="card"><h2>Find your barangay to get started</h2><p class="muted">Explore the road connections that support access to healthcare in your community.</p></article></div>
-      <div class="two-col"><article class="card"><h2>Important connections across Baguio</h2><p class="muted small">Five individual road segments with the greatest modeled citywide impact. Select one to see its location.</p><div id="overview-roads"></div></article><article class="card"><h2>Communities with the largest modeled impacts</h2><p class="muted small">Ranked by the largest loss from any one evaluated closure, not by road safety or disaster risk.</p><div id="overview-barangays"></div></article></div>
-      <p class="muted small">Each scenario closes one road segment independently. The results cannot predict actual closures or be added to represent a simultaneous disruption.</p></main></section>
-    <!-- Full pages -->
-    <section class="view" id="view-ranking" hidden>
-      <div class="page">
-        <div class="page-head">
-          <div>
-            <button class="text-action" data-view="models">← Research findings</button><h1>Technical road ranking comparison</h1>
-            <p class="muted">Compares the top 1% of roads ranked by the simulation with the top 1% ranked by <strong class="model-name"></strong>.</p>
-          </div>
-          <div class="ranking-controls">
-            <div class="model-control">
-  <span class="model-label">Prediction model</span>
-  <div class="model-toggle" role="group" aria-label="Prediction model">
-    <button type="button" class="seg active" data-model="hgb" aria-pressed="true">HistGradientBoosting</button>
-    <button type="button" class="seg" data-model="rf" aria-pressed="false">Random Forest</button>
-  </div>
-</div>
-          <div class="field">
-            <label for="rank-scope">Roads compared</label>
-            <select id="rank-scope">
-              <option value="test">Unseen test roads (research evaluation)</option>
-              <option value="all">All 6,831 simulated roads</option>
-            </select>
-          </div>
-          </div>
-        </div>
-        <div id="rank-summary" class="stat-row"></div>
-        <div class="two-col">
-          <div class="card">
-            <h3>Top roads by simulation</h3>
-            <p class="muted small">The highest-impact roads in the simulation. A check means the model also ranked it in its top 1%.</p>
-            <table class="tbl" id="rank-sim"></table>
-          </div>
-          <div class="card">
-            <h3>Top roads by <span class="model-name"></span></h3>
-            <p class="muted small">Roads with the highest predicted loss. A cross means it is not in the simulation's top 1%.</p>
-            <table class="tbl" id="rank-pred"></table>
-          </div>
-        </div>
-        <p class="muted small">Click any row to see that road on the map.</p>
-      </div>
-    </section>
-
-    <section class="view" id="view-models" hidden>
-      <div class="page">
-        <div class="page-head">
-          <div>
-            <div class="panel-kicker">How reliable are the estimates?</div><button class="text-action" data-view="about">← About &amp; Help</button><h1>Research findings</h1>
-            <p class="muted">The models were tested on 1,466 roads in 25 barangays excluded from training. The table compares their accuracy and ability to rank important roads.</p>
-          </div>
-        </div>
-        <div class="card">
-          <h2>Model comparison</h2><details class="metric-help"><summary>What do these measurements mean?</summary><dl class="guide-defs"><dt>MAE / RMSE</dt><dd>Average prediction error; RMSE gives larger errors more weight. Lower is better.</dd><dt>R²</dt><dd>How much variation in simulated loss the model explains. Higher is better.</dd><dt>Spearman correlation</dt><dd>How closely the road rankings match. 1 means perfect agreement.</dd><dt>Recall@k</dt><dd>Share of the most critical roads correctly identified.</dd><dt>NDCG@k</dt><dd>How well the most important roads are prioritized near the top of the list.</dd></dl></details><div class="table-scroll"><table class="tbl metrics" id="metrics-table"></table></div>
-          <p class="muted small">Bold marks the better model for each metric on each evaluation. Arrows show whether lower (↓) or higher (↑) is better. k = 1% of roads in each evaluation set.</p>
-        </div>
-        <div class="two-col">
-          <div class="card">
-            <h3>Predicted vs simulated loss: <span class="model-name"></span></h3>
-            <div class="model-control">
-  <span class="model-label">Model shown in chart</span>
-  <div class="model-toggle" role="group" aria-label="Model shown in chart">
-    <button type="button" class="seg active" data-model="hgb" aria-pressed="true">HistGradientBoosting</button>
-    <button type="button" class="seg" data-model="rf" aria-pressed="false">Random Forest</button>
-  </div>
-</div>
-            <div class="field inline">
-              <label><input type="checkbox" id="scatter-test-only" checked> Unseen test roads only</label>
-            </div>
-            <canvas id="scatter" width="560" height="460" aria-label="Scatter plot of predicted versus simulated accessibility loss"></canvas>
-            <p class="muted small">Log scale. Points on the diagonal are perfect predictions; above it the model over-predicts, below it under-predicts. Roads with zero loss sit on the axis edge. Click a point to open that road on the map.</p>
-          </div>
-          <div class="card notes">
-            <h3>How to read these results</h3>
-            <ul>
-              <li><strong>HistGradientBoosting is the default</strong> because it generalised better to unseen barangays: lower test MAE and RMSE, higher test R², and it found more of the most critical roads.</li>
-              <li><strong>Random Forest did better in cross-validation</strong> on every metric, so the two models are close. The test-set difference in MAE is modest.</li>
-              <li><strong>Both models rank roads well</strong> (Spearman ρ above 0.9), but R² drops on the test set. They order roads better than they predict exact values.</li>
-              <li><strong>Every prediction on the map comes from a model that never saw that road.</strong> Training roads use out-of-fold cross-validation predictions; test roads use the final model.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-      <div class="page results-extra">      <div class="two-col"><article class="card"><h2>Accessibility loss across roads</h2><p class="muted small">How much hospital access changes in individual road-closure scenarios. Scores range from 0 to 1.</p><div id="loss-distribution"></div></article><article class="card"><h2>Key findings</h2><p class="muted small">Results on roads not used to train the models</p><div id="overview-findings"></div></article></div>
-<article class="card"><h2>Finding the roads that matter most</h2><div id="ranking-result"></div><button class="text-action" data-view="ranking">Explore critical road rankings →</button></article><details class="card guide-card"><summary>Additional research results awaiting data</summary><p>The current export does not include the simple baseline (Dummy Regressor), tests of feature contributions (feature-group ablation), or measured computation times. These comparisons cannot yet be reported here.</p></details></div>
-    </section>
-
-    <section class="view" id="view-about" hidden>
-      <main class="page guide-page">
-        <div class="intro-card guide-intro photo-header guide-photo"><div class="header-copy"><div class="panel-kicker">Your guide to Baguio Road Access</div><h1>Understand the roads your community depends on</h1><p>Explore how a road closure could change access to hospitals in your barangay. Use the findings to start conversations about road connectivity and preparedness, not to choose an emergency route.</p><button class="primary-action" data-view="community">Find your barangay →</button></div></div>
-        <section aria-labelledby="guide-start"><h2 id="guide-start" class="section-title">How to use the explorer</h2><div class="guide-grid">
-          <article class="card guide-step"><span class="step-number">01</span><h3>Find your community</h3><p>Choose your barangay in My Community. Select it to see which individual road closures could reduce access to hospitals.</p><button class="text-action" data-view="community">Find my community →</button></article>
-          <article class="card guide-step"><span class="step-number">02</span><h3>Explore a road closure</h3><p>Select a road segment to see its estimated impact, affected barangays and whether some community locations become disconnected in the simulation.</p><button class="text-action" data-guide="roads">Explore roads →</button></article>
-          <article class="card guide-step"><span class="step-number">03</span><h3>Understand the findings</h3><p>Explore the important road connections and understand what these modeled impacts mean for preparedness.</p><button class="text-action" data-view="community">Explore community impacts →</button></article>
-        </div></section>
-        <div class="two-col"><article class="card guide-card"><h2>What the map tells you</h2><dl class="guide-defs"><dt>Simulated loss</dt><dd>Impact calculated by closing one road segment in a computer model of the road network.</dd><dt>Predicted loss</dt><dd>An estimate of the same impact from a machine learning model.</dd><dt>Prediction error</dt><dd>The difference between the estimate and the simulation.</dd><dt>Landslide susceptibility</dt><dd>Areas more or less susceptible to landslides. This does not tell you whether a road will close.</dd><dt>Hospital markers</dt><dd>Each red cross represents an entrance, not necessarily a different hospital.</dd></dl></article>
-          <article class="card guide-card"><h2>How to read the loss score</h2><p>Scores range from 0 to 1. Higher values indicate a greater modeled impact on access to hospitals.</p><div class="score-scale" aria-label="Loss score from zero to one"></div><div class="scale-labels"><span>0 · No modeled loss</span><span>1 · Maximum score</span></div><p>A score is not a percentage of residents affected or a probability of a road closure.</p><details><summary>How is the score calculated?</summary><p>For each of 6,831 eligible road segments, the study recalculated the shortest network distance from 5,844 community origins to the nearest hospital entrance after closing that segment. Relative distance increases are capped at 1; disconnected origins receive 1. Scores are averaged within each barangay, then equally across 129 barangays.</p></details></article></div>
-        <div class="two-col"><article class="card guide-card"><h2>Using the findings responsibly</h2><p><strong>Useful for:</strong> identifying roads worth further investigation, discussing alternative access and supporting community preparedness conversations.</p><p><strong>Not for:</strong> real-time navigation, predicting landslides or road failures, or estimating emergency travel times.</p><p>During an actual disruption, follow current official advisories and emergency responders. This tool is not a live road-status service.</p></article><article class="card guide-card"><h2>Frequently asked questions</h2><details><summary>Why does one hospital have several markers?</summary><p>The study uses individual hospital entrances as access points on the road network.</p></details><details><summary>Why are some roads not scored?</summary><p>Only eligible segments were included in the single-road closure analysis. Unscored roads should not be interpreted as safe or unimportant.</p></details><details><summary>Can several roads close at once?</summary><p>Not in this study. Each scenario closes one segment independently; scores cannot be added to estimate a combined closure.</p></details><details><summary>Does a low score mean my road is safe?</summary><p>No. It indicates a low modeled impact on hospital access under the specified closure, not road safety or landslide risk.</p></details></article></div>
-        <article class="card guide-card"><div class="panel-kicker">Research and transparency</div><h2>Behind the study</h2><p>Saint Louis University · CSE 15 Data Mining · 2026. The study evaluates whether Random Forest and HistGradientBoosting can estimate simulated hospital access loss on unseen road segments, which feature groups help predictions, and how rankings and computation compare with direct simulation.</p><button class="secondary-action" data-view="models">View research findings →</button><details><summary>Data sources and limitations</summary><p>OpenStreetMap road network (not field-validated); DENR–MGB rain-induced landslide susceptibility; PSA barangay boundaries; hospital entrances compiled by the researchers. Accessibility uses network distance, not travel time. Basemaps: Esri World Street Map and World Imagery; optional CARTO Voyager.</p></details><details><summary>Research team</summary><p>Bernal, M. L. A. C.; Dela Cruz, A. N. J.; Dela Cruz, A. K. G.; Ferrer, J. M. L.; Galapate, F. G. A.; Mabalot, R. C. T.; Yarisantos, N. T.</p></details></article>
-      </main>
-    </section>
-  </div>
-
-  <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/config.js"></script>
-  <script src="js/app.js"></script>
-</body>
+    <script src="vendor/leaflet/leaflet.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
+  </body>
 </html>

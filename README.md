@@ -72,3 +72,13 @@ vendor/inter/            Inter font (SIL Open Font License)
 Results describe hypothetical single-road closures measured by network distance. They are not forecasts of landslides, road failures, traffic or emergency travel times. Landslide susceptibility is shown as context, not as a road-failure probability.
 
 Basemaps and labels: Esri (World Street Map, World Imagery, reference labels); optional CARTO Voyager with a key. Map data © OpenStreetMap contributors.
+
+## Updated prototype
+
+The landing page is now **Overview**, followed by **Map explorer**, **Critical roads**, **Research results**, and **About**. All existing road-level data and predictions are retained. The overview computes counts, loss distribution, top road segments, and each barangay's maximum loss across individual closure scenarios directly from the existing exports. The model results page includes the manuscript's three research questions; baseline, ablation and runtime figures are explicitly marked unavailable because the provided export does not contain them. Replace these notices with validated results once the ML team provides the corresponding outputs. Do not interpret susceptibility as a closure probability or combine independent closure impacts into one event.
+
+The updated interface retains the existing cream/green theme and uses responsive layouts. On narrow screens, the closure summary is available inside the map panel rather than the desktop bottom sheet.
+
+### Verification
+
+JavaScript syntax check and Chromium component smoke test with bundled assets and data injected locally: overview, selected road, critical-road comparison, model switch, research metrics and barangay selection passed. Live HTTP navigation and external basemap requests were blocked in the test environment; verify the actual hosted site and mobile interaction before deployment.

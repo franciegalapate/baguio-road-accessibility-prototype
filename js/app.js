@@ -9,7 +9,7 @@
   const state = {
     model: "hgb",          // "hgb" (default) or "rf"
     colorMode: "sim",      // "sim" | "pred" | "err"
-    basemap: "map",        // "map" | "satellite"
+    basemap: "satellite",        // "map" | "satellite"
     panel: "overview",     // "overview" | "road" | "barangay"
     selected: null,        // road index (number) or "b<index>" for a barangay
     roads: [],
@@ -25,6 +25,7 @@
     errBreaks: null,
     searchIndex: [],
     showNotEligible: true,
+    community: null,
   };
 
   const MODEL_LABEL = { hgb: "HistGradientBoosting", rf: "Random Forest" };
@@ -235,8 +236,9 @@
     }
     basemaps.satellite = esri("World_Imagery", { maxNativeZoom: 19, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" });
     labelLayers.satellite = esri("Reference/World_Boundaries_and_Places", { maxNativeZoom: 19, pane: "labelsPane", attribution: "" });
-    basemaps.map.addTo(map);
-    if (labelLayers.map) labelLayers.map.addTo(map);
+    basemaps[state.basemap].addTo(map);
+    if ($("#opt-labels").checked && labelLayers[state.basemap]) labelLayers[state.basemap].addTo(map);
+    map.getContainer().classList.toggle("sat", state.basemap === "satellite");
 
     const Recenter = L.Control.extend({
       options: { position: "topright" },
@@ -263,8 +265,8 @@
     const panelOpen = !document.body.classList.contains("panel-collapsed");
     const sheetOpen = document.body.classList.contains("sheet-open");
     map.flyToBounds(bounds, {
-      paddingTopLeft: [panelOpen ? 440 : 60, 90],
-      paddingBottomRight: [90, sheetOpen ? 280 : 40],
+      paddingTopLeft: window.innerWidth<850?[20,120]:[panelOpen ? 440 : 60, 90],
+      paddingBottomRight: window.innerWidth<850?[35,Math.min(220,window.innerHeight*.3)]:[90, sheetOpen ? 280 : 40],
       maxZoom, duration: 0.7,
     });
   }
@@ -358,7 +360,7 @@
       const layer = L.polyline(coords.map((line) => line.map(([x, y]) => [y, x])), { renderer: vectors, color: "#999", weight: 1 });
       if (isSim(r)) {
         layer.on("click", (e) => { L.DomEvent.stopPropagation(e); selectRoad(r.i); });
-        layer.bindTooltip(() => `<strong>${esc(roadName(r))}</strong><br>Simulated ${fmtLoss(r.sim)} · ${MODEL_SHORT[state.model]} ${fmtLoss(pred(r))}`, { sticky: true, direction: "top", offset: [0, -10] });
+        layer.bindTooltip(() => `<strong>${esc(roadName(r))}</strong><br>Simulated impact ${fmtLoss(r.sim)}${state.colorMode!=="sim"?` · ${MODEL_SHORT[state.model]} ${fmtLoss(pred(r))}`:""}`, { sticky: true, direction: "top", offset: [0, -10] });
       } else {
         layer.bindTooltip(() => `<strong>${esc(roadName(r))}</strong><br>Not eligible for simulated closure`, { sticky: true, direction: "top", offset: [0, -10] });
       }
@@ -390,7 +392,7 @@
     });
     document.body.classList.remove("panel-collapsed");
     renderRoadPanel();
-    renderSheet();
+    if(isSim(state.roads[i])) renderSheet(); else hideSheet();
     if (fly) focusBounds(state.layers[i].getBounds(), 16.5);
   }
 
@@ -426,6 +428,7 @@
 
   function sevBadge(v) {
     const c = lossClass(v);
+    if (c === -2) return `<span class="tag">Not evaluated</span>`;
     if (c < 0) return `<span class="tag">No loss</span>`;
     return `<span class="tag sev" style="background:${SEV_COLORS[c]}">${SEVERITY[c]}${c === 4 ? " · top 1%" : ""}</span>`;
   }
@@ -443,14 +446,14 @@
       <div class="panel-head"><div class="panel-title">What happens if a road closes?</div></div>
       ${searchHTML()}
       <div class="hero-card">
-        <p>Every eligible road was closed one at a time to measure lost access to hospitals. Click a road to compare the simulation with <strong>${MODEL_LABEL[state.model]}</strong>, or click a barangay to see which roads it depends on.</p>
+        <p>Each eligible road segment was closed in a computer simulation to estimate changes in hospital access. Select a road to see which communities could be affected, or select a barangay to find the roads it depends on.</p>
         <div class="hero-stats">
           <div><strong>${fmtInt(c.segments_simulated)}</strong>roads simulated</div>
           <div><strong>${fmtInt(c.barangays)}</strong>barangays</div>
           <div><strong>${fmtInt(c.hospital_entrances)}</strong>hospital entrances</div>
         </div>
       </div>
-      <div class="sec-h">Most critical roads <button type="button" class="link" data-go="ranking">See ranking</button></div>
+      <div class="sec-h">Important road connections <button type="button" class="link" data-go="community">My community</button></div>
       <ul class="list">${top.map((r) => `
         <li class="row-item" data-road="${r.i}">
           <span class="row-badge" style="background:#fdecea;color:${SEV_COLORS[4]}">#${state.simRank[r.i]}</span>
@@ -466,6 +469,10 @@
 
   function renderRoadPanel() {
     const r = state.roads[state.selected];
+    if (!isSim(r)) {
+      $("#panel").innerHTML = `<button type="button" class="back-link" data-act="back">${ICON.back}All roads</button><div class="panel-kicker">${esc(r.home || "—")}</div><div class="panel-title">${esc(roadName(r))}</div><p class="hero-card">This segment was not evaluated in the closure study. Its impact on hospital access is unknown, not zero.</p>`;
+      $("#panel [data-act='back']").onclick=showOverview; return;
+    }
     const m = state.model, p = pred(r), diff = p - r.sim;
     const close = Math.abs(diff) <= state.errBreaks[0];
     const verdict = close
@@ -490,19 +497,22 @@
         <div class="panel-title">${esc(roadName(r))}</div></div>
         <button type="button" class="icon-btn" data-act="back" aria-label="Close">${ICON.close}</button>
       </div>
-      <div class="chips-row">${sevBadge(r.sim)}${split}${r.bridge ? '<span class="tag">Bridge</span>' : ""}${r.acc === "destination" ? '<span class="tag">Destination-only</span>' : ""}</div>
+      <div class="chips-row">${sevBadge(r.sim)}${r.bridge ? '<span class="tag">Bridge</span>' : ""}${r.acc === "destination" ? '<span class="tag">Destination-only</span>' : ""}</div>
 
+      <div class="hero-card"><p><strong>${fmtInt(r.ab)} barangays</strong> have modeled impacts if this segment closes.</p><p class="small">${fmtInt(r.det)} community locations with longer routes · ${fmtInt(r.iso)} disconnected locations. These are modeled locations, not people.</p></div>
+      <details class="road-analysis"><summary>Detailed scores and model estimates</summary><div class="chips-row">${split}</div>
       <div class="compare">
         <div class="box truth"><div class="lbl">Simulated loss</div><div class="val">${fmtLoss(r.sim)}</div><div class="note">Rank #${fmtInt(state.simRank[r.i])} · top ${topPct < 1 ? topPct.toFixed(2) : topPct.toFixed(0)}%</div></div>
         <div class="box"><div class="lbl">${MODEL_LABEL[m]}</div><div class="val">${fmtLoss(p)}</div><div class="note">Rank #${fmtInt(state.predRank[m][r.i])}</div></div>
       </div>
       ${verdict}
-      <div class="other-model">${MODEL_LABEL[OTHER[m]]} predicted ${fmtLoss(pred(r, OTHER[m]))} (rank #${fmtInt(state.predRank[OTHER[m]][r.i])})</div>
+      <div class="other-model">${MODEL_LABEL[OTHER[m]]} predicted ${fmtLoss(pred(r, OTHER[m]))} (rank #${fmtInt(state.predRank[OTHER[m]][r.i])})</div></details>
 
+      <div class="mobile-impact"><div class="sec-h">Closure impact</div><p>${fmtInt(r.iso)} origins disconnected · ${fmtInt(r.det)} origins with longer routes · ${fmtInt(r.ab)} affected barangays</p><p class="muted small">Average extra distance among origins with detours: ${r.det ? fmtM(r.add) : "—"}</p>${all.length ? `<details><summary>All affected barangays (${all.length})</summary><ul class="bars">${all.map(([b,v,iso])=>`<li><span>${esc(state.barangayNames[b])}${iso?` · ${iso} disconnected`:""}</span><span class="num">${esc(fmtLoss(v))}</span></li>`).join("")}</ul></details>` : ""}</div>
       <div class="sec-h">Most affected barangays</div>
       ${hits.length ? `<ul class="bars">${hits.map(([b, v, iso]) => `<li><span>${esc(state.barangayNames[b])}${iso ? ` <span class="muted small">· ${iso} cut off</span>` : ""}</span><span class="bar" style="width:${Math.max(4, (v / maxHit) * 72)}px"></span><span class="num">${fmtLoss(v)}</span></li>`).join("")}</ul>
         ${all.length > 6 ? `<p class="muted small">+ ${all.length - 6} more barangays with smaller losses</p>` : ""}`
-        : `<p class="muted small">No barangay loses access when this road closes. Nearby roads offer detours of the same length.</p>`}
+        : `<p class="muted small">No modeled barangay accessibility loss for this closure.</p>`}
 
       <div class="sec-h">Landslide susceptibility along the road</div>
       ${hz.length ? `<div class="hazard-bar">${hz.map((x) => `<span style="width:${x.v * 100}%;background:${x.col}"></span>`).join("")}</div>
@@ -539,12 +549,13 @@
   // ---------------------------------------------------------------- bottom sheet
   function renderSheet() {
     const r = state.roads[state.selected];
+    if(!isSim(r)){hideSheet();return;}
     const m = state.model, c = lossClass(r.sim);
     $("#sheet-stats").innerHTML = `
       <div class="stat-item"><div class="v">${fmtLoss(r.sim)}</div><div class="k">Simulated loss</div></div>
-      <div class="stat-item"><div class="v">${fmtLoss(pred(r))}</div><div class="k">${MODEL_LABEL[m]}</div></div>
-      <div class="stat-item"><div class="v">${fmtInt(r.iso)}</div><div class="k">Places cut off</div></div>
-      <div class="stat-item"><div class="v">${fmtInt(r.det)}</div><div class="k">Longer routes</div></div>
+      <div class="stat-item technical-sheet"><div class="v">${fmtLoss(pred(r))}</div><div class="k">${MODEL_LABEL[m]}</div></div>
+      <div class="stat-item"><div class="v">${fmtInt(r.iso)}</div><div class="k">Community locations cut off</div></div>
+      <div class="stat-item"><div class="v">${fmtInt(r.det)}</div><div class="k">Locations with longer routes</div></div>
       <div class="stat-item"><div class="v">${fmtInt(r.ab)}<small>/129</small></div><div class="k">Barangays affected</div></div>
       <div class="stat-item"><div class="v">${r.det ? Math.round(r.add).toLocaleString() : "—"}<small>${r.det ? "m" : ""}</small></div><div class="k">Avg. extra distance</div></div>
       <div class="stat-item"><span class="stat-badge" style="background:${c < 0 ? "#9ca3af" : SEV_COLORS[c]}">${c < 0 ? "No loss" : SEVERITY[c]}</span><div class="k">Severity</div></div>`;
@@ -590,16 +601,16 @@
     $("#rank-summary").innerHTML = `
       <div class="stat"><div class="lbl">Critical roads found</div><div class="val">${found} of ${k}</div>
         <div class="note">Recall@k = ${(found / k).toFixed(2)} · top 1% of ${fmtInt(n)} roads</div></div>
-      <div class="stat"><div class="lbl">Random ranking would find</div><div class="val">${randomExpected.toFixed(1)} of ${k}</div>
+      <div class="stat"><div class="lbl">Expected by chance</div><div class="val">${randomExpected.toFixed(1)} of ${k}</div>
         <div class="note">Expected overlap by chance</div></div>
-      <div class="stat"><div class="lbl">Ranking agreement (Spearman ρ)</div><div class="val">${rho.toFixed(3)}</div>
-        <div class="note">1.0 = same order as the simulation</div></div>`;
+      <div class="stat"><div class="lbl">Ranking agreement</div><div class="val">${rho.toFixed(3)}</div>
+        <div class="note">1.0 = same order as the simulation (Spearman ρ)</div></div>`;
 
     const row = (r, j, cols) => `<tr class="clickable" data-road="${r.i}"><td>${j + 1}</td>${cols}</tr>`;
     $("#rank-sim").innerHTML = `<thead><tr><th>#</th><th>Road</th><th>Barangay</th><th class="r">Simulated</th><th class="r">Model rank</th><th></th></tr></thead><tbody>${
       bySim.slice(0, k).map((r, j) => row(r, j, `<td>${esc(roadName(r))}</td><td>${esc(r.home || "—")}</td><td class="r">${fmtLoss(r.sim)}</td><td class="r">#${fmtInt(predRankLocal[r.i])}</td><td>${predTop.has(r.i) ? '<span class="yes" title="Model also ranks it top 1%">✓</span>' : '<span class="no" title="Model missed it">✗</span>'}</td>`)).join("")
     }</tbody>`;
-    $("#rank-pred").innerHTML = `<thead><tr><th>#</th><th>Road</th><th class="r">Predicted</th><th class="r">Simulated</th><th class="r">True rank</th><th></th></tr></thead><tbody>${
+    $("#rank-pred").innerHTML = `<thead><tr><th>#</th><th>Road</th><th class="r">Predicted</th><th class="r">Simulated</th><th class="r">Simulation rank</th><th></th></tr></thead><tbody>${
       byPred.slice(0, k).map((r, j) => row(r, j, `<td>${esc(roadName(r))}</td><td class="r">${fmtLoss(pred(r))}</td><td class="r">${fmtLoss(r.sim)}</td><td class="r">#${fmtInt(simRankLocal[r.i])}</td><td>${simTop.has(r.i) ? '<span class="yes">✓</span>' : '<span class="no" title="Not in the simulation top 1%">✗</span>'}</td>`)).join("")
     }</tbody>`;
     $$("#view-ranking tr.clickable").forEach((tr) => tr.addEventListener("click", () => openOnMap(Number(tr.dataset.road))));
@@ -693,11 +704,53 @@
   }
 
   // ---------------------------------------------------------------- views, search & controls
+  function renderDashboard() {
+    const c=state.metrics.counts, M=state.metrics.models, roads=state.roads.filter(isSim);
+    const stat=(label,value,note)=>`<div class="stat"><div class="lbl">${label}</div><div class="val">${fmtInt(value)}</div><div class="note">${note}</div></div>`;
+    $("#overview-stats").innerHTML=[stat("Barangays",c.barangays,"Communities covered"),stat("Road closures studied",c.segments_simulated,"Individual hypothetical scenarios"),stat("Hospital entrances",c.hospital_entrances,"Access points included")].join("");
+    const bins=[["No loss",v=>v===0],["0 < loss ≤ 0.0001",v=>v>0&&v<=.0001],["0.0001 < loss ≤ 0.001",v=>v>.0001&&v<=.001],["0.001 < loss ≤ 0.01",v=>v>.001&&v<=.01],["Above 0.01",v=>v>.01]];
+    $("#loss-distribution").innerHTML=bins.map(([label,fn])=>{const n=roads.filter(r=>fn(r.sim)).length;return `<div class="distribution-row"><span>${esc(label)}</span><strong>${fmtInt(n)} · ${(100*n/roads.length).toFixed(1)}%</strong><div class="distribution-track"><div style="width:${100*n/roads.length}%"></div></div></div>`}).join("");
+    const h=M.hgb.metrics,r=M.rf.metrics;
+    $("#overview-findings").innerHTML=`<div class="finding"><strong>${(100*h.recall_at_k.test).toFixed(0)}% of critical test roads found</strong><p>HistGradientBoosting identified this share of the simulation’s top 1% of unseen test roads.</p></div><div class="finding"><strong>${r.spearman_rho.test.toFixed(3)} ranking agreement</strong><p>Random Forest more closely matched the ordering of unseen test roads (Spearman correlation).</p></div><div class="finding"><strong>${h.mae.test.toFixed(6)} average prediction error</strong><p>HistGradientBoosting had lower mean absolute error (MAE) on unseen test roads.</p></div>`;
+    const row=(name,sub,val,attr)=>`<button class="overview-row" ${attr}><span><strong>${esc(name)}</strong><small>${esc(sub)}</small></span><span>${esc(fmtLoss(val))} →</span></button>`;
+    $("#overview-roads").innerHTML=roads.slice().sort((a,b)=>b.sim-a.sim).slice(0,5).map((r,i)=>row(`${i+1}. ${roadName(r)}`,r.home||"Unknown barangay",r.sim,`data-road="${r.i}"`)).join("");
+    const bs=state.barangayNames.map((name,b)=>({name,b,rows:state.byBarangay[b]||[]}));
+    $("#overview-barangays").innerHTML=bs.slice().sort((a,b)=>(b.rows[0]?.[1]||0)-(a.rows[0]?.[1]||0)).slice(0,5).map(x=>row(x.name,`${fmtInt(x.rows.length)} affected closure scenarios`,x.rows[0]?.[1]||0,`data-b="${x.b}"`)).join("");
+    const opts=bs.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${x.b}">${esc(x.name)}</option>`).join("");
+    ["#barangay-picker","#community-picker"].forEach(id=>$(id).innerHTML+=opts);
+    $$("#overview-roads [data-road]").forEach(b=>b.onclick=()=>openOnMap(+b.dataset.road));
+    $$("#overview-barangays [data-b]").forEach(b=>b.onclick=()=>openCommunity(+b.dataset.b));
+    $("#barangay-picker").onchange=e=>{$("#home-community").disabled=e.target.value==="";};
+    $("#home-community").onclick=()=>{const v=$("#barangay-picker").value;if(v!=="")openCommunity(+v);};
+    $("#community-picker").onchange=e=>{state.community=e.target.value===""?null:+e.target.value;renderCommunity();};
+    $("#community-map").onclick=()=>{if(state.community!==null){if(state.colorMode!=="sim")$(".pill-btn[data-mode=sim]").click();showView("map");selectBarangay(state.community);}};
+    $("#home-hazard").onclick=()=>{showView("map");if(state.colorMode!=="sim")$(".pill-btn[data-mode=sim]").click();if(!$("#opt-landslide").checked)$("#opt-landslide").click();};
+    $("#ranking-result").innerHTML=`<p>Share of critical unseen test roads identified: <strong>${(100*h.recall_at_k.test).toFixed(0)}% HGB</strong> and <strong>${(100*r.recall_at_k.test).toFixed(0)}% RF</strong>. Ranking quality (NDCG): ${h.ndcg_at_k.test.toFixed(3)} and ${r.ndcg_at_k.test.toFixed(3)}, respectively.</p>`;
+  }
+  function openCommunity(b) {
+    state.community=b; showView("community");
+  }
+  function renderCommunity() {
+    const b=state.community, el=$("#community-content");
+    $("#community-picker").value=b===null?"":String(b);
+    $("#community-map").disabled=b===null;
+    if(b===null){el.innerHTML='<article class="card"><h2>Find your barangay to get started</h2><p class="muted">Choose a community above to explore its road connections.</p></article>';return;}
+    const rows=state.byBarangay[b]||[];
+    const grouped=new Map();
+    rows.forEach(([i,v,iso])=>{const key=state.roads[i].nm||`__${i}`;if(!grouped.has(key))grouped.set(key,[i,v,iso,1]);else grouped.get(key)[3]++;});
+    const list=[...grouped.values()];
+    const row=([i,v,iso,count])=>`<button type="button" class="overview-row community-road" data-road="${i}"><span><strong>${esc(roadName(state.roads[i]))}</strong><small>${esc(state.roads[i].home||"Location not specified")} · ${count} affected segment${count===1?"":"s"}${iso?` · ${iso} community locations disconnected in this scenario`:""}</small></span><span>${esc(fmtLoss(v))} →</span></button>`;
+    el.innerHTML=`<h2 class="section-title">Hospital access in ${esc(state.barangayNames[b])}</h2><div class="community-stats"><div class="stat"><div class="lbl">Individual closures affecting this barangay</div><div class="val">${fmtInt(rows.length)}</div><div class="note">Separate evaluated road segments</div></div><div class="stat"><div class="lbl">Largest modeled impact score</div><div class="val">${esc(fmtLoss(rows[0]?.[1]||0))}</div><div class="note">From a single closure · 0–1 scale, not a percentage</div></div></div><article class="card community-list"><h2>Roads your community depends on</h2><p class="muted small">Ordered by the greatest impact on this barangay for each road name. The score belongs to the individual worst segment, not the whole road. Roads can be outside the barangay.</p>${list.length?list.slice(0,10).map(row).join(""):'<p>No modeled reduction in hospital access from the evaluated single closures.</p>'}${list.length>10?`<details><summary>Show ${list.length-10} more road connections</summary>${list.slice(10).map(row).join("")}</details>`:""}</article>`;
+    $$("#community-content [data-road]").forEach(btn=>btn.onclick=()=>{if(state.colorMode!=="sim")$(".pill-btn[data-mode=sim]").click();openOnMap(+btn.dataset.road);});
+  }
   function showView(name) {
-    $$(".nav-link").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+    document.body.dataset.view=name;
+    $$(".nav-link").forEach((b) => {const active=b.dataset.view===name || (b.dataset.view==="about" && ["models","ranking"].includes(name));b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
     $$(".view").forEach((v) => { v.hidden = v.id !== `view-${name}`; });
     if (name === "map") setTimeout(() => map.invalidateSize(), 0);
     if (name === "models") renderScatter();
+    if (name === "community") renderCommunity();
+    const current=$("#view-"+name);if(current)current.scrollTop=0;
   }
 
   function openOnMap(i) {
@@ -710,7 +763,7 @@
     $$(".seg").forEach((b) => {
       const on = b.dataset.model === m;
       b.classList.toggle("active", on);
-      b.setAttribute("aria-checked", String(on));
+      b.setAttribute("aria-pressed", String(on));
     });
     $$(".model-name").forEach((el) => { el.textContent = MODEL_LABEL[m]; });
     if (state.colorMode !== "sim") restyleRoads();
@@ -779,10 +832,18 @@
 
   function initControls() {
     $$("[data-view]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); showView(b.dataset.view); }));
+    $$('[data-guide]').forEach(b => b.addEventListener('click', () => {
+      showView('map'); showOverview();
+      document.body.classList.remove('panel-collapsed');
+      $('#panel-tab').setAttribute('aria-label','Collapse panel');
+      const input = $('#panel input'); if(input && b.dataset.guide === 'barangay') input.focus();
+    }));
     $$(".seg").forEach((b) => b.addEventListener("click", () => setModel(b.dataset.model)));
     $$(".pill-btn[data-mode]").forEach((btn) => btn.addEventListener("click", () => {
       $$(".pill-btn[data-mode]").forEach((c) => c.classList.toggle("active", c === btn));
       state.colorMode = btn.dataset.mode;
+      $("#map-mode-label").textContent={sim:"Road closure impact",pred:"Estimated closure impact",err:"Prediction difference"}[state.colorMode];
+      document.body.classList.toggle("advanced-mode",state.colorMode!=="sim");
       restyleRoads();
     }));
 
@@ -861,9 +922,11 @@
       renderOverview();
       renderRanking();
       renderMetrics();
+      renderDashboard();
+      showView("overview");
       $$(".model-name").forEach((el) => { el.textContent = MODEL_LABEL[state.model]; });
       map.invalidateSize();
-      map.fitBounds(homeBounds, { paddingTopLeft: [430, 70], paddingBottomRight: [80, 20] });
+      map.fitBounds(homeBounds, { paddingTopLeft: window.innerWidth<850?[20,100]:[430,70], paddingBottomRight: window.innerWidth<850?[35,150]:[80,20] });
       $("#loading").classList.add("hidden");
     } catch (err) {
       console.error(err);
